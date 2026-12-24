@@ -10,9 +10,9 @@ var Judge=(function(){
   function trace(ink,target,r,must){
     if(!ink.length)return {ok:false,cover:0,stray:0,missed:target,dots:must||[]};
     var p=flat(dense(ink,r/3)),missed=target.filter(function(t){return !near(t,p,r)});
-    var all=target.concat(must||[]),stray=p.filter(function(q){return !near(q,all,r*1.35)}).length/p.length;
+    var all=target.concat(must||[]),stray=p.filter(function(q){return !near(q,all,r*1.25)}).length/p.length;
     var dots=(must||[]).filter(function(t){return !near(t,p,r*1.1)}),cover=1-missed.length/target.length;
-    return {ok:cover>=.9&&stray<=.2&&!dots.length,cover:cover,stray:stray,missed:missed,dots:dots}
+    return {ok:cover>=.92&&stray<=.12&&!dots.length,cover:cover,stray:stray,missed:missed,dots:dots}
   }
   // Writing without a guide: ink is moved and scaled onto the letter, then compared both ways.
   function free(ink,g,others){

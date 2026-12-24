@@ -226,6 +226,16 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void exit() {
+            ui.post(new Runnable() {
+                @Override
+                public void run() {
+                    finishAndRemoveTask();
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void save(String json) {
             prefs().edit().putString("state", json).apply();
         }

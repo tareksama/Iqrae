@@ -27,11 +27,44 @@ L=[
 ("ز","زَاي",0,[("زَيْتُون","olive"),("زَرَافَة","giraffe")],["زَبِيب","مِيزَان"]),
 ("خ","خَاء",1,[("خُبْز","bread"),("خَرُوف","ewe"),("خِيَار","cucumber")],["خِيَار","خَرُوف"]),
 ("ض","ضَاد",1,[("ضِفْدَع","frog"),("ضَوْء","light-bulb"),("ضِرْس","tooth")],["مَرِيض","حَامِض"]),
-("ث","ثَاء",1,[("ثَعْلَب","fox"),("ثُوم","garlic"),("ثَلْج","snowflake")],["ثُوم","ثَلَاث"]),
+("ث","ثَاء",1,[("ثَعْلَب","fox"),("ثُوم","garlic"),("ثُعْبَان","snake")],["ثُوم","ثَلَاث"]),
 ("ذ","ذَال",0,[("ذُرَة","ear-of-corn"),("ذِئْب","wolf")],["ذَهَب","لَذِيذ"]),
 ("غ","غَيْن",1,[("غَيْمَة","cloud"),("غَزَال","deer")],["غُرَاب","غَزَال"]),
 ("ظ","ظَاء",1,[("ظَرْف","envelope")],["نَظِيف","ظَلَام"]),
 ]
+# Different pictured words for each letter: at the start (in L), in the middle, at the end
+POS={
+"ا":([("كِتَاب","open-book"),("نَار","fire")],[("عَصَا","white-cane"),("بَطَاطَا","potato")]),
+"ب":([("جَبَل","snow-capped-mountain"),("طَبْل","drum")],[("كَلْب","dog"),("قَلْب","red-heart")]),
+"د":([("هَدِيَّة","wrapped-gift"),("صُنْدُوق","package")],[("أَسَد","lion"),("قِرْد","monkey")]),
+"ر":([("سَرِير","bed"),("شَجَرَة","deciduous-tree")],[("نَمِر","tiger"),("فَأْر","mouse")]),
+"م":([("قَمَر","crescent-moon"),("شَمْس","sun")],[("لَحْم","cut-of-meat"),("خَاتَم","ring")]),
+"ل":([("ثَلْج","snowflake"),("سُلَّم","ladder")],[("فِيل","elephant"),("بَصَل","onion")]),
+"ن":([("عِنَب","grapes"),("أَنَانَاس","pineapple")],[("عَيْن","eye"),("سِكِّين","kitchen-knife")]),
+"س":([("عَسَل","honey-pot"),("مَسْجِد","mosque")],[("شَمْس","sun"),("جَرَس","bell")]),
+"ك":([("سَمَكَة","fish"),("سِكِّين","kitchen-knife")],[("دِيك","rooster"),("شُبَّاك","window")]),
+"و":([("مَوْز","banana"),("حُوت","whale")],[("دَلْو","bucket"),("جَرْو","dog-face")]),
+"ي":([("بَيْت","house"),("فِيل","elephant")],[("كُرْسِيّ","chair"),("شَاي","teacup-without-handle")]),
+"ت":([("بُرْتُقَال","tangerine"),("مِفْتَاح","key")],[("بَيْت","house"),("عَنْكَبُوت","spider")]),
+"ج":([("نَجْمَة","star"),("شَجَرَة","deciduous-tree")],[("ثَلْج","snowflake"),("دَجَاج","chicken")]),
+"ع":([("مِلْعَقَة","spoon"),("ثَعْلَب","fox")],[("شَمْع","candle"),("إِصْبَع","index-pointing-up")]),
+"ف":([("سَفِينَة","ship"),("تُفَّاحَة","red-apple")],[("أَنْف","nose"),("هَاتِف","mobile-phone")]),
+"ق":([("بَقَرَة","cow"),("حَقِيبَة","backpack")],[("إِبْرِيق","teapot"),("صُنْدُوق","package")]),
+"ح":([("نَحْلَة","honeybee"),("سُلَحْفَاة","turtle")],[("قَمْح","sheaf-of-rice"),("تِمْسَاح","crocodile")]),
+"ه":([("قَهْوَة","hot-beverage"),("زَهْرَة","tulip")],[("وَجْه","slightly-smiling-face"),("مِيَاه","droplet")]),
+"ش":([("فَرَاشَة","butterfly"),("خَشَب","wood")],[("عُشّ","nest-with-eggs"),("خُفَّاش","bat")]),
+"ص":([("حِصَان","horse"),("بَصَل","onion")],[("قَمِيص","t-shirt"),("مِقَصّ","scissors")]),
+"ط":([("قِطَار","locomotive"),("بَطَّة","duck")],[("خَيْط","thread"),("قِطّ","cat")]),
+"ز":([("غَزَال","deer"),("مِيزَان","balance-scale")],[("خُبْز","bread"),("مَاعِز","goat")]),
+"خ":([("نَخْلَة","palm-tree"),("مُخّ","brain")],[("بَطِّيخ","watermelon"),("خَوْخ","peach")]),
+"ض":([("بَيْضَة","egg"),("مِضْرَب","badminton")],[("مَرِيض","face-with-thermometer"),("حَوْض","bathtub")]),
+"ث":([("كُمَّثْرَى","pear"),("ثُعْبَان","snake")],[("مُثَلَّث","red-triangle-pointed-up")]),
+"ذ":([("حِذَاء","mans-shoe"),("أُذُن","ear")],[("قُنْفُذ","hedgehog")]),
+"غ":([("بَبَّغَاء","parrot"),("بُرْغِيّ","nut-and-bolt")],[("دِمَاغ","brain")]),
+"ظ":([("مِظَلَّة","umbrella"),("نَظَّارَة","glasses")],[("حَظّ","four-leaf-clover")]),
+}
+POS["خ"]=([("نَخْلَة","palm-tree"),("مِخَدَّة","bed")],POS["خ"][1]); POS["خ"][0].pop()
+POS["ث"]=([("كُمَّثْرَى","pear"),("مُثَلَّث","red-triangle-pointed-up")],POS["ث"][1])
 PROMPTS={
 "welcome":"أَهْلًا وَسَهْلًا. نَتَعَلَّمُ هُنَا القِرَاءَةَ وَالكِتَابَةَ، خُطْوَةً خُطْوَةً. نَلْمِسُ الدَّائِرَةَ الكَبِيرَةَ لِنَبْدَأْ.",
 "warm_line":"نَضَعُ القَلَمَ عَلَى النُّقْطَةِ الخَضْرَاءْ، وَنَتْبَعُ الخَطَّ مِنَ اليَمِينِ إِلَى اليَسَارْ.",
@@ -50,6 +83,15 @@ PROMPTS={
 "read_word":"نَقْرَأُ الكَلِمَةَ بِصَوْتٍ عَالٍ، ثُمَّ نَلْمِسُهَا لِنَسْمَعَهَا.",
 "write_word":"الآنَ نَكْتُبُ فَوْقَ الكَلِمَةْ، مِنَ اليَمِينِ إِلَى اليَسَارْ.",
 "review":"نُرَاجِعُ الحُرُوفَ الَّتِي تَعَلَّمْنَاهَا.",
+"positions":"هَذَا الحَرْفُ فِي أَوَّلِ الكَلِمَةْ، وَفِي وَسَطِهَا، وَفِي آخِرِهَا.",
+"where":"أَيْنَ الحَرْفُ فِي هَذِهِ الكَلِمَةْ؟",
+"match_pic":"نَقْرَأُ الكَلِمَةْ، ثُمَّ نَلْمِسُ صُورَتَهَا.",
+"match_word":"نَنْظُرُ إِلَى الصُّورَةْ، ثُمَّ نَلْمِسُ الكَلِمَةَ الصَّحِيحَةْ.",
+"write_pic":"نَنْظُرُ إِلَى الصُّورَةْ، وَنَكْتُبُ الكَلِمَةَ فَوْقَ الخَطّْ.",
+"station":"أَحْسَنْتُمْ! وَصَلْنَا إِلَى مَحَطَّةٍ جَدِيدَةْ.",
+"part":"أَحْسَنْتُمْ! أَكْمَلْنَا هَذَا الجُزْءْ.",
+"who":"مَنْ يَتَعَلَّمُ الآنْ؟ نَلْمِسُ الاِسْمْ.",
+"path":"هَذَا طَرِيقُ التَّعَلُّمْ. نَلْمِسُ الحَرْفَ المُلَوَّنَ لِنُكْمِلَ الطَّرِيقْ.",
 "write_name":"نَكْتُبُ فَوْقَ الاِسْمْ، مِنَ اليَمِينِ إِلَى اليَسَارْ.",
 "no_name":"نَطْلُبُ مِنْ شَخْصٍ يُسَاعِدُنَا أَنْ يَكْتُبَ الاِسْمَ هُنَا.",
 "good1":"أَحْسَنْتُمْ!","good2":"مُمْتَازْ!","good3":"رَائِعْ!",
@@ -76,14 +118,21 @@ for i,(c,name,join,pics,words) in enumerate(L):
     P=[]
     for w,ic in pics:
         assert base(strip(w)[0])==c,(w,c)
-        assert ic not in used,ic
+        assert used.get(ic,w)==w,ic
         used[ic]=w; icons.add(ic); clips[wid(w)]=w; P.append({"w":w,"icon":ic,"a":wid(w)})
+    M=[]
+    for where,ws in (("m",POS[c][0]),("f",POS[c][1])):
+        for w,ic in ws:
+            b=[base(x) for x in strip(w)]
+            assert (c in b[1:-1]) if where=="m" else b[-1]==c,(c,w,where)
+            assert used.get(ic,w)==w or ic in ("chicken","brain"),(ic,w,used[ic])
+            used.setdefault(ic,w); icons.add(ic); clips[wid(w)]=w; M.append({"w":w,"icon":ic,"a":wid(w),"p":where})
     W=[]
     for w in words:
         bad=[x for x in strip(w) if base(x) not in seen]
         assert not bad,(c,w,bad)
         clips[wid(w)]=w; W.append({"w":w,"a":wid(w)})
-    letters.append(dict(id=i,c=c,name=name,a=k,join=bool(join),pics=P,words=W,syl=syl))
+    letters.append(dict(id=i,c=c,name=name,a=k,join=bool(join),pics=P,pos=M,words=W,syl=syl))
 assert len({x["c"] for x in letters})==28
 for k,v in PROMPTS.items(): clips["p_"+k]=v
 if __name__=="__main__":

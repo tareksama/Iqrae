@@ -1,83 +1,58 @@
-"""Render every clip with the Piper 'kareem' Arabic voice (needs espeak-ng, ffmpeg, onnxruntime).
-Run: python3 tools/voice.py <model dir> [wav dir]"""
-import sys,os,re,json,subprocess,unicodedata,numpy as np,soundfile as sf,onnxruntime as ort
-sys.path.insert(0,os.path.dirname(__file__)); from content import clips,strip
-m=sys.argv[1]; wd=sys.argv[2] if len(sys.argv)>2 else "/tmp/wav"; os.makedirs(wd,exist_ok=True)
-out=os.path.join(os.path.dirname(__file__),"../app/src/main/assets/audio"); os.makedirs(out,exist_ok=True)
-cfg=json.load(open(m+"/ar_JO-kareem-medium.onnx.json")); ID=cfg["phoneme_id_map"]; SR=22050
-import onnx
-def load():
-    """Expose and floor the model's per-phoneme durations: isolated syllables are otherwise swallowed."""
-    g=onnx.load(m+"/ar_JO-kareem-medium.onnx"); G=g.graph
-    c=next(n for n in G.node if n.op_type=="Ceil"); o=c.output[0]
-    for n in G.node:
-        for i,x in enumerate(n.input):
-            if x==o: n.input[i]="dur"
-    G.node.insert(list(G.node).index(c)+1,onnx.helper.make_node("Max",[o,"min_dur"],["dur"]))
-    G.input.append(onnx.helper.make_tensor_value_info("min_dur",onnx.TensorProto.FLOAT,[1,1,None]))
-    G.output.append(onnx.helper.make_tensor_value_info("dur",onnx.TensorProto.FLOAT,[1,1,None]))
-    return ort.InferenceSession(g.SerializeToString())
-net=load(); HOP=256
-# espeak mistakes, corrected by hand
-FIX={"تَ":"tˈa","يِ":"jˈi","يِي":"jˈiː","سَمَك":"samˈak","هَدِيَّة":"hadˈiːja","خِيَار":"χijˈaːr","سَيَّارَة":"sajjˈaːra","بَارِد":"bˈaːrid"}
-def ipa(x):
-    if x in FIX: return FIX[x]
-    p=subprocess.run(["espeak-ng","-v","ar","-q","--ipa",x],capture_output=True,text=True,check=True).stdout.strip().replace("\n"," ")
-    if strip(x).endswith("ة"): p=re.sub(r"\.?t$","",p)
-    return p
-def phon(x):
-    r=""
-    for t,p in re.findall(r"([^.!،:]+)([.!،:]?)",x):
-        if t.strip(): r+=ipa(t.strip())+{"،":", ",":":": "}.get(p,(p or ".")+" ")
-    return r.strip()
-SHORT,LONG,CONS=9,12,5   # frames of 11.6 ms per phoneme token
-PRE,POST="nˈaqraʔˌu, ",", θˈumma nˈaktub."   # carrier: "we read, X, then we write"
-def synth(p,length,noise,clear=False):
-    if clear: full=PRE+p+POST; lo=len(unicodedata.normalize("NFD",PRE)); hi=lo+len(unicodedata.normalize("NFD",p)); p=full
-    ids=[*ID["^"],*ID["_"]]; mn=[1.,1.]
-    ph=unicodedata.normalize("NFD",p)
-    for j,c in enumerate(ph):
-        v=1. if not clear or not lo<=j<hi or c in "ˈˌ. ,!ˤ\u032a" else float(LONG if c=="ː" else SHORT if c in "aiu" else CONS)
-        if clear and j in(lo-1,hi): v=14.   # real silence on both sides of the cut
-        ids+=[*ID[c],*ID["_"]]; mn+=[v,2. if clear and v>1 else 1.]
-    ids+=ID["$"]; mn+=[1.]
-    a,du=net.run(None,{"input":np.array([ids],np.int64),"input_lengths":np.array([len(ids)],np.int64),"scales":np.array([noise,length,0 if clear else noise],np.float32),"min_dur":np.array([[mn]],np.float32)})
-    a=a.squeeze()
-    if clear:   # cut the word out of its carrier sentence
-        t=np.concatenate([[0],np.cumsum(du.squeeze())])*HOP
-        a=a[int(t[2+2*lo]-6*HOP):int(t[2+2*hi]+9*HOP)]
-    return a
+"""Render every clip with Supertonic 3 (sherpa-onnx) and keep the take that speech recognition understands best.
+Run: python3 tools/voice.py <supertonic dir> <whisper dir> [wav dir] [clip id prefix]"""
+import sys,os,subprocess,difflib,numpy as np,soundfile as sf,sherpa_onnx as so,scipy.signal as ss
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from content import clips,strip
+d,w=sys.argv[1]+"/",sys.argv[2]+"/small-"; wd=sys.argv[3] if len(sys.argv)>3 else "/tmp/wav3"; pre=sys.argv[4] if len(sys.argv)>4 else ""
+os.makedirs(wd,exist_ok=True); out=os.path.join(os.path.dirname(os.path.abspath(__file__)),"../app/src/main/assets/audio")
+VOICE=0
+T=so.OfflineTts(so.OfflineTtsConfig(model=so.OfflineTtsModelConfig(supertonic=so.OfflineTtsSupertonicModelConfig(d+"duration_predictor.int8.onnx",d+"text_encoder.int8.onnx",d+"vector_estimator.int8.onnx",d+"vocoder.int8.onnx",d+"tts.json",d+"unicode_indexer.bin",d+"voice.bin"),num_threads=2)))
+R=so.OfflineRecognizer.from_whisper(encoder=w+"encoder.int8.onnx",decoder=w+"decoder.int8.onnx",tokens=w+"tokens.txt",language="ar",num_threads=2)
+SR=T.sample_rate
+def say(x,speed,steps=10):
+    g=so.GenerationConfig(); g.sid=VOICE; g.speed=speed; g.num_steps=steps; g.extra={"lang":"ar"}
+    return np.array(T.generate(x,g).samples,dtype="f")
+def hear(a):
+    a=ss.resample_poly(a,160,SR//100).astype("f"); a=np.concatenate([np.zeros(6000,"f"),a,np.zeros(12000,"f")])
+    s=R.create_stream(); s.accept_waveform(16000,a); R.decode_stream(s); return s.result.text.strip()
+norm=lambda s:"".join({"أ":"ا","إ":"ا","آ":"ا","ة":"ه","ى":"ا"}.get(c,c) for c in strip(s) if c.isalpha())
+def score(x,h): return difflib.SequenceMatcher(None,norm(x),norm(h)).ratio()
 def trim(a):
-    n=SR//100; e=np.array([np.sqrt((a[i:i+n]**2).mean()) for i in range(0,len(a)-n,n)])
-    k=np.where(e>max(.008,e.max()*.04))[0]
-    return a[max(0,k[0]*n-n*4):min(len(a),k[-1]*n+n*12)]
-def recogniser(d):
-    import sherpa_onnx as so
-    r=so.OfflineRecognizer.from_whisper(encoder=d+"/small-encoder.int8.onnx",decoder=d+"/small-decoder.int8.onnx",tokens=d+"/small-tokens.txt",language="ar",num_threads=2)
-    import scipy.signal as ss,difflib
-    n=lambda s:"".join({"أ":"ا","إ":"ا","آ":"ا","ة":"ه","ى":"ي"}.get(c,c) for c in strip(s) if c.isalpha())
-    def score(a,x):
-        a=ss.resample_poly(a/abs(a).max()*.8,320,441).astype("f"); a=np.concatenate([np.zeros(8000,"f"),a,np.zeros(16000,"f")])
-        s=r.create_stream(); s.accept_waveform(16000,a); r.decode_stream(s); h=s.result.text.strip()
-        return difflib.SequenceMatcher(None,n(x),n(h)).ratio(),h
-    return score
+    n=SR//100; e=np.array([np.sqrt((a[i:i+n]**2).mean()) for i in range(0,len(a)-n,n)]); k=np.where(e>e.max()*.03)[0]
+    a=a[max(0,k[0]*n-n*5):min(len(a),k[-1]*n+n*14)].copy(); a*=.89/np.abs(a).max(); f=SR//40; a[-f:]*=np.linspace(1,0,f); a[:f//4]*=np.linspace(0,1,f//4); return a
+def variants(k,x):
+    if k[:2]=="p_": return [(x,.95),(x,.9),(x,1.)]
+    return [(x+".",.85),(x,.8),(x+"!",.85),(strip(x)+".",.8),(x+".",.95)]
+def vowel_start(a):   # where the vowel begins: low-frequency energy rises
+    lo=ss.sosfilt(ss.butter(4,[150,1000],"band",fs=SR,output="sos"),a); n=SR//100; e=np.array([np.sqrt((lo[i:i+n]**2).mean()) for i in range(0,len(a)-n,n)])
+    return int(np.argmax(e>e.max()*.45))*n
+LONGS={}
+def syllable(k,x):
+    """Long syllables are held; the short one is the same sound cut early, so only the length differs, as it should."""
+    c,h=k[:3],k[4]
+    if (c,h) not in LONGS:
+        t=clips[c+"_"+h]; t=t+{"a":"ا","u":"و","i":"ي"}[h] if c!="l00" else {"a":"آ","u":"أُو","i":"إِي"}[h]; best=(-1,)
+        for v,sp in ((t+".",.62),(t+"!",.62),(strip(t)+".",.6),(t,.7),(t+"،",.62)):
+            a=trim(say(v,sp)); hd=hear(a); q=score(t,hd)-max(0,.62-len(a)/SR)
+            if q>best[0]: best=(q,hd,a)
+            if q>.99: break
+        LONGS[c,h]=best
+    q,hd,a=LONGS[c,h]
+    if k[-2]=="_":
+        e=min(len(a),vowel_start(a)+int(.2*SR)); a=a[:e].copy(); f=int(.07*SR); a[-f:]*=np.cos(np.linspace(0,np.pi/2,f)); a=np.concatenate([a,np.zeros(SR//20,"f")])
+    return q,hd,a
 if __name__=="__main__":
-    score=recogniser(sys.argv[3]) if len(sys.argv)>3 else None   # optional: keep the best-recognised take
-    tot=[];weak=[]
+    log=[]
     for k,x in clips.items():
-        p=phon(x); word=k[:2]=="w_" or len(k)==3
-        if k[:2]=="p_": s=synth(p,1.12,.4)
-        else:
-            p=p.rstrip("."); LONG=12 if word else 20; best=(-1,)
-            for i in range(6 if score and word else 1):
-                a=trim(synth(p,1.2 if i%2 else 1.3,(.4,.667,.55)[i%3],True))
-                q,h=score(a,x) if score and word else (1,"")
-                if q>best[0]: best=(q,h,a)
-                if q>.99: break
-            s=best[2]
-            if word: tot.append(best[0]); best[0]<.75 and weak.append((strip(x),best[1],round(best[0],2)))
-        s=trim(s); s=s/np.abs(s).max()*.89
-        f=int(.02*SR); s[-f:]*=np.linspace(1,0,f); s[:f//4]*=np.linspace(0,1,f//4)
-        sf.write(f"{wd}/{k}.wav",s,SR)
-        subprocess.run(["ffmpeg","-y","-loglevel","error","-i",f"{wd}/{k}.wav","-c:a","aac","-b:a","48k","-movflags","+faststart",f"{out}/{k}.m4a"],check=True)
-    print(len(clips),"clips; mean recognition",round(float(np.mean(tot)),3),"weak",weak)
+        if not k.startswith(pre): continue
+        if os.path.exists(f"{wd}/{k}.wav") and os.path.exists(f"{out}/{k}.m4a"): continue   # resume
+        if len(k)>3 and k[0]=="l": best=syllable(k,x); V=[]
+        else: best=(-1,); V=variants(k,x)
+        for t,sp in V:
+            a=trim(say(t,sp)); h=hear(a); q=score(x,h)
+            if q>best[0]: best=(q,h,a)
+            if q>.99: break
+        sf.write(f"{wd}/{k}.wav",best[2],SR); log.append((k,round(best[0],2)))
+        subprocess.run(["ffmpeg","-y","-loglevel","error","-i",f"{wd}/{k}.wav","-ac","1","-c:a","aac","-b:a","64k","-movflags","+faststart",f"{out}/{k}.m4a"],check=True)
+        print("CLIP",k,strip(x)[:40],"|",best[1][:40],"|",round(best[0],2),round(len(best[2])/SR,2),flush=True)
+    for n,f in (("prompts",lambda k:k[0]=="p"),("words",lambda k:k[0]=="w"),("names",lambda k:len(k)==3),("syllables",lambda k:len(k)>3 and k[0]=="l")):
+        v=[q for k,q in log if f(k)]; v and print("MEAN",n,round(float(np.mean(v)),3),len(v))
