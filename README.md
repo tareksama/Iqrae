@@ -2,7 +2,7 @@
 
 An offline Android app that teaches adults who cannot read to read and write Arabic. Every instruction is spoken; the learner's screens contain no text that must be read. Designed for the Samsung Galaxy Tab S6 Lite and its S Pen; runs on Android 6 and later.
 
-## What is in version 1.1
+## What is in version 1.1.1
 - **Learning path:** 28 letters in 6 stations, in an order that allows real words from the second letter on. Each station ends with a mixed review.
 - **Three parts per letter:** hear it, write it, read it. A learner who stops in the middle of a part comes back to the same step.
 - **Letter positions:** every letter has different pictured words with the letter at the start, in the middle and at the end, with exercises to find, match and write them.

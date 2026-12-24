@@ -21,6 +21,7 @@ function Pad(host,o){
     paths.some(function(s){var i=s.findIndex(function(t){return !Judge.near(t,p,R)}),left=s.filter(function(t){return !Judge.near(t,p,R)}).length;if(left>Math.max(1,s.length*.1)){nextStart=s[i];return true}});
     if(!nextStart)nextStart=dots.filter(function(t){return !Judge.near(t,p,R*1.1)})[0]||null}
   function snap(s){ // settle a finished stroke exactly onto the route; ink that is far away stays where it was written
+    var raw=Judge.dense([s.slice()],3)[0];s.length=0;raw.forEach(function(p){s.push(p)}); // even spacing, so smoothing cannot cut corners
     var lim=R*1.35,segs=paths.concat(dots.map(function(d){return [d,d]})),q=s.map(function(p){var best=lim*lim,t=null;segs.forEach(function(r){for(var i=1;i<r.length;i++){var a=r[i-1],vx=r[i][0]-a[0],vy=r[i][1]-a[1],l=vx*vx+vy*vy,u=l?Math.max(0,Math.min(1,((p[0]-a[0])*vx+(p[1]-a[1])*vy)/l)):0,x=a[0]+vx*u,y=a[1]+vy*u,d=(p[0]-x)*(p[0]-x)+(p[1]-y)*(p[1]-y);if(d<best){best=d;t=[x,y]}}});return t||p});
     for(var n=0;n<3;n++)q=q.map(function(p,i){return i&&i<q.length-1?[(q[i-1][0]+2*p[0]+q[i+1][0])/4,(q[i-1][1]+2*p[1]+q[i+1][1])/4]:p});s.fit=q;s.t=Date.now()}
   function glyph(q,color){q.font=em+"px "+FONT;q.textAlign="left";q.textBaseline="alphabetic";q.direction="rtl";q.fillStyle=color;q.fillText(o.strokes?o.letter:o.text,ox,oy)}
