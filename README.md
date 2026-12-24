@@ -12,6 +12,8 @@ An offline Android app that teaches adults who cannot read to read and write Ara
 ## Build
 `./build.sh` makes `iqrae.apk` on Ubuntu (packages are listed in the script). It creates `iqrae.keystore` on first run. Keep that file private and backed up: an update installs over the old app only if signed with the same key.
 
+GitHub also builds the APK after every push to `main`, or on demand: Actions > Build APK > Run workflow. Download it from the finished run, under Artifacts. The repository secret `KEYSTORE_BASE64` (the keystore file, base64-encoded) makes those builds install as updates; without it they get a temporary key.
+
 The Gradle files are for opening the project in Android Studio. They have not been tested yet.
 
 ## Layout
